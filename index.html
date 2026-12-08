@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30초 배틀 · 30″ BATTLE</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<style>
+/* ---------- 큰 화면 전용 ---------- */
+body{font-size:clamp(14px,1.05vw,22px)}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:18px 26px;z-index:6}
+.logo{display:flex;align-items:baseline;gap:.5em;font-weight:900}
+.logo b{font-family:var(--en);font-size:1.25em;letter-spacing:.02em}
+.logo b i{font-style:normal;color:var(--accent)}
+.logo span{color:var(--mute);font-size:.85em;font-weight:700}
+.top .sp{flex:1}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.04)}
+
+/* 잠금 */
+#lock{align-items:center;justify-content:center;flex-direction:column;gap:22px;text-align:center}
+#lock .big{font-family:var(--en);font-weight:900;font-size:clamp(48px,9vw,140px);line-height:.95}
+#lock .big i{font-style:normal;color:var(--accent)}
+#lock p{color:var(--mute)}
+#lock form{display:flex;gap:10px}
+#lock input{width:180px;padding:.85em 1em;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);text-align:center;font-size:1.2em;letter-spacing:.4em}
+#lock .err{color:var(--pink);min-height:1.4em;font-weight:700}
+
+/* 홈 */
+#home{flex-direction:column;padding:96px 5vw 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin-bottom:3.2vh;animation:rise .5s both}
+.hero h1{font-size:clamp(30px,3.4vw,64px);font-weight:900;line-height:1.15;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--mute);margin-top:.5em;font-size:1.05em}
+.opts{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.seg{display:flex;align-items:center;gap:6px;padding:5px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+.seg label{color:var(--mute);font-size:.8em;font-weight:800;padding:0 .7em}
+.seg button{padding:.5em 1em;border-radius:10px;font-weight:800;color:var(--mute)}
+.seg button.on{background:var(--ink);color:#0A0C14}
+.keep{color:var(--accent);font-weight:800;font-size:.9em}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:18px;min-height:0}
+.card{--c:var(--lime);position:relative;text-align:left;border-radius:24px;padding:26px 28px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));
+  border:1px solid var(--line2);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.4em;transition:transform .18s, border-color .2s;animation:rise .5s both}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 220px at 100% 0%, color-mix(in srgb,var(--c) 26%, transparent), transparent 70%);opacity:.8}
+.card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c) 70%, transparent)}
+.card > *{position:relative}
+.card .ic{position:absolute;right:22px;top:18px;font-size:clamp(34px,3.6vw,64px);filter:drop-shadow(0 6px 20px color-mix(in srgb,var(--c) 50%, transparent))}
+.card .en{color:var(--c);font-size:.78em;font-weight:700}
+.card h2{font-size:clamp(20px,1.9vw,38px);font-weight:900;letter-spacing:-.01em}
+.card p{color:var(--mute);font-size:.95em}
+
+/* 대기실 */
+#lobby{padding:96px 5vw 40px;gap:4vw;align-items:stretch}
+.join{width:min(36vw,560px);display:flex;flex-direction:column;gap:18px;animation:rise .5s both}
+.gtag{display:flex;align-items:center;gap:.6em}
+.gtag .ic{font-size:2.2em}
+.gtag h2{font-size:clamp(24px,2.4vw,46px);font-weight:900;line-height:1.1}
+.gtag .en{color:var(--accent);font-size:.75em;font-weight:700}
+.how{color:var(--mute);line-height:1.55}
+.qrbox{background:#fff;border-radius:24px;padding:18px;width:min(30vw,44vh);aspect-ratio:1;flex:none;align-self:flex-start;box-shadow:0 20px 70px color-mix(in srgb,var(--accent) 25%, transparent)}
+.qrbox img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.code{display:flex;align-items:center;gap:14px}
+.code small{color:var(--mute);font-weight:800}
+.code b{font-family:var(--en);font-size:clamp(30px,3vw,56px);letter-spacing:.12em;color:var(--accent)}
+.url{color:var(--dim);font-size:.8em;word-break:break-all}
+.ppl{flex:1;display:flex;flex-direction:column;min-width:0;animation:rise .5s .1s both}
+.ppl-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.ppl-head h3{font-size:1.6em;font-weight:900}
+.ppl-head h3 b{color:var(--accent);font-family:var(--en)}
+.ppl-head .sp{flex:1}
+.teams{display:flex;gap:10px}
+.pgrid{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;overflow:auto;padding:2px}
+.pchip{display:flex;align-items:center;gap:.5em;padding:.5em 1em .5em .55em;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line2);font-weight:800;animation:pop .35s both}
+.pchip .av{width:1.9em;height:1.9em;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.pchip.ta{border-color:color-mix(in srgb,#3D9BFF 60%,transparent)} .pchip.tb{border-color:color-mix(in srgb,#FF4D8D 60%,transparent)}
+.empty{color:var(--dim);padding:40px 0;font-size:1.1em}
+.lb-act{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
+.lb-act .btn.go{font-size:1.25em;padding:.8em 2.2em}
+.localnote{color:var(--gold);font-size:.85em;font-weight:700}
+
+/* 게임 중 */
+#play{flex-direction:column;padding:96px 5vw 34px}
+.phead{display:flex;align-items:center;gap:22px;margin-bottom:22px}
+.phead .gtag{flex:1}
+.timer{position:relative;width:clamp(96px,9vw,170px);aspect-ratio:1}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:9}
+.timer .bgc{stroke:rgba(255,255,255,.08)}
+.timer .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke .3s}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--en);font-weight:900;font-size:clamp(30px,3vw,60px)}
+body.hurry .timer .fg{stroke:var(--pink)}
+body.hurry .timer b{color:var(--pink)}
+.race{flex:1;position:relative;min-height:0}
+.row{position:absolute;left:0;right:0;height:9%;display:flex;align-items:center;gap:14px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.row .rk{width:2.4em;text-align:center;font-family:var(--en);font-weight:900;color:var(--mute);font-size:1.2em}
+.row:nth-child(-n+3) .rk{color:var(--accent)}
+.row .bar{flex:1;position:relative;height:78%;border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden}
+.row .fill{position:absolute;left:0;top:0;bottom:0;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%, transparent),color-mix(in srgb,var(--c) 85%, transparent));transition:width .4s ease;min-width:3.4em}
+.row .who{position:absolute;left:.7em;top:0;bottom:0;display:flex;align-items:center;gap:.5em;font-weight:900;font-size:1.15em;white-space:nowrap}
+.row .sc{width:3.6em;text-align:right;font-family:var(--en);font-weight:900;font-size:1.5em}
+.teambar{display:none;height:64px;border-radius:18px;overflow:hidden;margin-bottom:18px;border:1px solid var(--line2)}
+.teambar.on{display:flex}
+.teambar div{display:flex;align-items:center;padding:0 22px;font-weight:900;font-size:1.3em;transition:flex-grow .5s;flex-basis:0;min-width:160px}
+.teambar .a{background:linear-gradient(90deg,#1d4f8f,#3D9BFF);justify-content:flex-start}
+.teambar .b{background:linear-gradient(90deg,#FF4D8D,#8f1d4a);justify-content:flex-end}
+.waiting{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:1.3em}
+
+/* 카운트다운 */
+#count{position:fixed;inset:0;display:none;place-items:center;z-index:30;background:rgba(5,6,12,.55);backdrop-filter:blur(3px)}
+#count.on{display:grid}
+#count span{font-family:var(--en);font-weight:900;font-size:min(34vw,60vh);color:var(--accent);text-shadow:0 0 80px color-mix(in srgb,var(--accent) 60%, transparent);animation:pop .5s both}
+#count span.go{font-size:min(16vw,30vh)}
+#last{position:fixed;right:5vw;bottom:8vh;z-index:20;font-family:var(--en);font-weight:900;font-size:min(18vw,34vh);color:var(--pink);opacity:.9;pointer-events:none;display:none;text-shadow:0 0 60px rgba(255,77,141,.6)}
+#last.on{display:block}
+#last span{display:block;animation:pop .45s both}
+
+/* 결과 */
+#result{flex-direction:column;align-items:center;padding:90px 5vw 30px}
+#result h1{font-size:clamp(28px,3vw,58px);font-weight:900;margin-bottom:.2em;animation:rise .5s both}
+#result .sub{color:var(--mute);margin-bottom:2vh}
+.teamwin{font-size:1.6em;font-weight:900;margin-bottom:1.5vh;display:none}
+.teamwin.on{display:block}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;flex:1;min-height:0;width:100%;max-width:1100px}
+.pod{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;animation:rise .7s both}
+.pod .av{font-size:clamp(40px,4.4vw,84px)}
+.pod .nm{font-weight:900;font-size:1.5em;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .pt{font-family:var(--en);font-weight:900;font-size:1.3em;color:var(--mute)}
+.pod .blk{width:100%;border-radius:20px 20px 6px 6px;display:grid;place-items:start center;padding-top:16px;font-family:var(--en);font-weight:900;font-size:clamp(34px,3.4vw,64px);border:1px solid var(--line2)}
+.pod.p1 .blk{height:30vh;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 55%, transparent),rgba(255,194,61,.06));color:#fff}
+.pod.p2 .blk{height:21vh;background:linear-gradient(180deg,rgba(200,210,240,.35),rgba(200,210,240,.04))}
+.pod.p3 .blk{height:15vh;background:linear-gradient(180deg,rgba(240,164,107,.38),rgba(240,164,107,.04))}
+.pod.p1{animation-delay:.9s}.pod.p2{animation-delay:.5s}.pod.p3{animation-delay:.2s}
+.pod.p1 .pt{color:var(--gold)}
+.rest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2vh 0 1.5vh;max-width:1200px}
+.rest span{padding:.4em .9em;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-weight:700;color:var(--mute)}
+.rest b{color:var(--ink);font-family:var(--en);margin-right:.3em}
+.ract{display:flex;gap:12px}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <div class="logo"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span></div>
+  <div class="sp"></div>
+  <span class="chip" id="netChip">● 연결 중</span>
+  <button class="icon" id="btnMute" title="소리 켜기/끄기">🔊</button>
+  <button class="icon" id="btnFull" title="전체 화면">⛶</button>
+</header>
+
+<!-- 진행자 잠금 -->
+<section class="screen on" id="lock">
+  <div class="big">30<i>″</i><br>BATTLE</div>
+  <p>진행자 화면이에요 · Host screen</p>
+  <form id="lockForm"><input id="pw" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off"><button class="btn go">열기 <small>Open</small></button></form>
+  <div class="err" id="pwErr"></div>
+</section>
+
+<!-- 홈: 게임 고르기 -->
+<section class="screen" id="home">
+  <div class="hero">
+    <div>
+      <h1>모두 함께 <em>30초</em>, 어떤 게임으로 붙어 볼까요?</h1>
+      <p>게임을 고르면 QR이 나와요. 휴대폰으로 찍고 다 같이 대결해요. <span class="en" style="font-size:.8em;opacity:.7">PICK A GAME</span></p>
+    </div>
+    <div class="opts">
+      <div class="seg" id="segTime"><label>시간</label></div>
+      <div class="seg" id="segMode"><label>방식</label><button data-v="solo">개인전</button><button data-v="team">팀전</button></div>
+      <div class="seg" id="segCumul"><label>점수</label><button data-v="0">판마다</button><button data-v="1">누적</button></div>
+      <div class="keep" id="keepNote" hidden></div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- 대기실 -->
+<section class="screen" id="lobby">
+  <div class="join">
+    <div class="gtag"><span class="ic" id="lbIcon"></span><div><div class="en" id="lbEn"></div><h2 id="lbName"></h2></div></div>
+    <p class="how" id="lbHow"></p>
+    <div class="qrbox"><img id="qr" alt="참여 QR 코드"></div>
+    <div class="code"><small>방 번호<br><span class="en" style="font-size:.8em">ROOM</span></small><b id="code">----</b></div>
+    <div class="url" id="url"></div>
+    <div class="localnote" id="localNote" hidden>🧪 연습 모드 · 같은 브라우저의 다른 탭에서만 참여할 수 있어요. <button class="btn" id="btnTab" style="padding:.4em .9em;margin-left:.4em">참여자 탭 열기</button></div>
+  </div>
+  <div class="ppl">
+    <div class="ppl-head"><h3>참여자 <b id="pCount">0</b>명</h3><div class="sp"></div><div class="teams" id="teamCount"></div></div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="lb-act">
+      <button class="btn" id="btnHome1">게임 바꾸기</button>
+      <button class="btn go" id="btnStart" disabled>시작 ▶ <small>START</small></button>
+    </div>
+  </div>
+</section>
+
+<!-- 게임 중 -->
+<section class="screen" id="play">
+  <div class="phead">
+    <div class="gtag"><span class="ic" id="plIcon"></span><div><div class="en" id="plEn"></div><h2 id="plName"></h2></div></div>
+    <span class="chip">참여 <b id="plCount" style="color:var(--ink)">0</b>명</span>
+    <div class="timer"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/><circle class="fg" id="ring" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="tnum">30</b></div>
+  </div>
+  <div class="teambar" id="teambar"><div class="a" id="tbA"></div><div class="b" id="tbB"></div></div>
+  <div class="race" id="race"></div>
+</section>
+
+<!-- 결과 -->
+<section class="screen" id="result">
+  <h1 id="rTitle">🏆 결과 발표</h1>
+  <div class="sub" id="rSub"></div>
+  <div class="teamwin" id="teamwin"></div>
+  <div class="podium" id="podium"></div>
+  <div class="rest" id="rest"></div>
+  <div class="ract">
+    <button class="btn" id="btnReset">처음으로</button>
+    <button class="btn" id="btnHome2">게임 바꾸기</button>
+    <button class="btn go" id="btnAgain">한 번 더 ▶ <small>AGAIN</small></button>
+  </div>
+</section>
+
+<div id="count"><span></span></div>
+<div id="last"><span></span></div>
+
+<div class="modal" id="modal"><div class="box">
+  <h3>처음부터 새로 할까요?</h3>
+  <p>지금 방의 참여자와 점수가 모두 지워지고<br>다음 게임은 새 QR로 시작해요.</p>
+  <div class="row"><button class="btn" id="mNo">계속할게요</button><button class="btn go" id="mYes">새로 시작</button></div>
+</div></div>
+
+<div class="credit" id="credit"></div>
+
+<script type="module">
+import { $, esc, GAMES, TEAMS, TIMES, COUNT_MS, PASSWORD, CREDIT, LOCAL, store, makeCode, playUrl, ranked, Sound } from './core.js';
+
+$('credit').textContent = CREDIT;
+const S = { code: null, db: null, info: null, players: {}, off: [], game: 'tap', dur: 30, team: false, cumul: false, shown: '' };
+try { Object.assign(S, JSON.parse(localStorage.getItem('b30-host-opts') || '{}')); } catch (e) {}
+const saveOpts = () => localStorage.setItem('b30-host-opts', JSON.stringify({ dur: S.dur, team: S.team, cumul: S.cumul }));
+
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); S.shown = id; $('top').hidden = id === 'lock'; }
+function accent(g) { document.documentElement.style.setProperty('--accent', GAMES[g]?.color || '#C8FF3D'); }
+
+/* ---------- 잠금 ---------- */
+$('lockForm').onsubmit = (e) => {
+  e.preventDefault(); Sound.unlock();
+  if ($('pw').value === PASSWORD) { sessionStorage.setItem('b30-host', '1'); boot(); }
+  else { $('pwErr').textContent = '비밀번호가 맞지 않아요'; $('pw').value = ''; }
+};
+if (sessionStorage.getItem('b30-host') === '1') boot();
+addEventListener('pointerdown', () => Sound.unlock(), { once: true });
+
+/* ---------- 상단 버튼 ---------- */
+const setMuteIcon = () => $('btnMute').textContent = Sound.muted ? '🔇' : '🔊';
+setMuteIcon();
+$('btnMute').onclick = () => { Sound.unlock(); Sound.setMuted(!Sound.muted); setMuteIcon(); };
+$('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* ---------- 홈 ---------- */
+function buildHome() {
+  $('grid').innerHTML = Object.entries(GAMES).map(([k, g], i) => `
+    <button class="card" data-g="${k}" style="--c:${g.color};animation-delay:${i * 0.05}s">
+      <span class="ic">${g.icon}</span><span class="en">${g.en}</span><h2>${g.ko}</h2><p>${esc(g.desc)}</p>
+    </button>`).join('');
+  $('grid').onclick = (e) => { const b = e.target.closest('.card'); if (b) pickGame(b.dataset.g); };
+  $('segTime').insertAdjacentHTML('beforeend', TIMES.map((t) => `<button data-v="${t}">${t}초</button>`).join(''));
+  const seg = (id, get, set) => {
+    const el = $(id), paint = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(get())));
+    el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); saveOpts(); paint(); };
+    paint();
+  };
+  seg('segTime', () => S.dur, (v) => S.dur = +v);
+  seg('segMode', () => S.team ? 'team' : 'solo', (v) => S.team = v === 'team');
+  seg('segCumul', () => S.cumul ? '1' : '0', (v) => S.cumul = v === '1');
+}
+function goHome() {
+  accent('tap'); show('home');
+  const n = Object.keys(S.players || {}).length;
+  $('keepNote').hidden = !S.code;
+  $('keepNote').textContent = S.code ? `방 ${S.code} 유지 중 · 참여자 ${n}명 그대로` : '';
+}
+
+/* ---------- 방 ---------- */
+async function openRoom(code) {
+  S.off.forEach((f) => f && f()); S.off = [];
+  S.code = code; sessionStorage.setItem('b30-room', code);
+  S.db = await store(code);
+  S.off.push(S.db.on('info', (v) => { S.info = v; render(); }));
+  S.off.push(S.db.on('players', (v) => { S.players = v || {}; onPlayers(); }));
+  S.db.onConnected((ok) => { $('netChip').textContent = LOCAL ? '● 연습 모드' : ok ? '● 연결됨' : '● 연결 끊김'; $('netChip').style.color = ok ? 'var(--mint)' : 'var(--pink)'; });
+}
+async function pickGame(g) {
+  Sound.unlock();
+  if (!S.code) {
+    let code = makeCode();
+    for (let i = 0; i < 5; i++) { const tmp = await store(code); if (!(await tmp.get('info'))) break; code = makeCode(); }
+    await openRoom(code);
+  }
+  const prev = S.info || {};
+  await S.db.set('info', { game: g, state: 'lobby', dur: S.dur, team: S.team, cumul: S.cumul, round: prev.round || 0, counted: prev.counted || 0, at: S.db.now() });
+  if (!S.cumul) { const up = {}; for (const id in S.players) up[id + '/total'] = 0; if (Object.keys(up).length) await S.db.update('players', up); }
+}
+
+/* ---------- 화면 그리기 ---------- */
+function setGameTag(prefix) {
+  const g = GAMES[S.info.game]; accent(S.info.game);
+  $(prefix + 'Icon').textContent = g.icon; $(prefix + 'En').textContent = g.en; $(prefix + 'Name').textContent = g.ko;
+}
+let lastState = '';
+function render() {
+  const I = S.info;
+  if (!I) { if (S.shown !== 'home') goHome(); return; }
+  const changed = I.state !== lastState; lastState = I.state;
+  if (I.state === 'lobby') {
+    if (changed || S.shown !== 'lobby') {
+      setGameTag('lb'); $('lbHow').textContent = GAMES[I.game].how + ` · ⏱ ${I.dur}초` + (I.team ? ' · 팀전' : '') + (I.cumul ? ' · 누적 점수' : '');
+      const url = playUrl(S.code);
+      $('code').textContent = S.code; $('url').textContent = url.replace(/^https?:\/\//, '');
+      $('qr').src = qrSrc(url); $('localNote').hidden = !LOCAL;
+      show('lobby'); stopFx();
+    }
+    renderLobby();
+  } else if (I.state === 'play') {
+    if (changed || S.shown !== 'play') { setGameTag('pl'); show('play'); startLoop(); }
+  } else if (I.state === 'end') {
+    if (changed || S.shown !== 'result') showResult();
+  }
+}
+function qrSrc(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(10, 0); } catch (e) { return ''; } }
+$('btnTab').onclick = () => window.open(playUrl(S.code), '_blank');
+
+let known = new Set();
+function onPlayers() {
+  const ids = Object.keys(S.players);
+  const fresh = ids.filter((id) => !known.has(id));
+  if (known.size && fresh.length && S.shown === 'lobby') Sound.join();
+  known = new Set(ids);
+  // 팀전: 팀이 없는 사람을 인원이 적은 팀에 넣어요
+  if (S.info?.team && S.db) {
+    const cnt = { a: 0, b: 0 }, up = {};
+    for (const p of Object.values(S.players)) if (p && cnt[p.team] != null) cnt[p.team]++;
+    for (const id of ids) { const p = S.players[id]; if (p && p.name && !p.team) { const t = cnt.a <= cnt.b ? 'a' : 'b'; cnt[t]++; up[id + '/team'] = t; } }
+    if (Object.keys(up).length) S.db.update('players', up);
+  }
+  if (S.shown === 'lobby') renderLobby();
+  if (S.shown === 'home') goHome();
+  if (S.shown === 'result' && S.info?.state === 'end') renderResult();
+}
+function renderLobby() {
+  const list = ranked(S.players).sort((a, b) => (a.at || 0) - (b.at || 0));
+  $('pCount').textContent = list.length;
+  $('btnStart').disabled = list.length === 0;
+  $('pgrid').innerHTML = list.length ? list.map((p) => `<span class="pchip ${S.info.team ? 't' + (p.team || '') : ''}"><span class="av">${esc(p.av || '⭐')}</span>${esc(p.name)}</span>`).join('')
+    : `<div class="empty">QR을 찍고 들어오면 여기에 이름이 나타나요</div>`;
+  if (S.info.team) {
+    const c = { a: 0, b: 0 }; list.forEach((p) => c[p.team] != null && c[p.team]++);
+    $('teamCount').innerHTML = TEAMS.map((t) => `<span class="chip" style="color:${t.color};border-color:${t.color}55">${t.ko} ${c[t.key]}</span>`).join('');
+  } else $('teamCount').innerHTML = '';
+}
+
+/* ---------- 시작 ---------- */
+async function startRound() {
+  Sound.unlock();
+  const up = {}, now = S.db.now();
+  for (const id in S.players) { up['players/' + id + '/score'] = 0; up['players/' + id + '/t'] = 0; }
+  const I = S.info;
+  Object.assign(up, { 'info/state': 'play', 'info/startAt': now + COUNT_MS, 'info/endAt': now + COUNT_MS + I.dur * 1000, 'info/round': (I.round || 0) + 1 });
+  await S.db.update('', up);
+}
+$('btnStart').onclick = startRound;
+$('btnAgain').onclick = startRound;
+$('btnHome1').onclick = $('btnHome2').onclick = () => { stopFx(); S.db.update('info', { state: 'pick' }); goHome(); };
+$('btnReset').onclick = () => $('modal').classList.add('on');
+$('mNo').onclick = () => $('modal').classList.remove('on');
+$('mYes').onclick = async () => {
+  $('modal').classList.remove('on'); stopFx();
+  const db = S.db; S.off.forEach((f) => f && f()); S.off = [];
+  if (db) await db.set('info', { state: 'closed' }).then(() => setTimeout(() => db.remove(''), 1500));
+  S.code = null; S.db = null; S.info = null; S.players = {}; known = new Set(); lastState = '';
+  sessionStorage.removeItem('b30-room'); goHome();
+};
+
+/* ---------- 게임 진행 화면 ---------- */
+let raf = 0, lastCount = null, lastSec = null, ending = false;
+const rows = new Map();
+function startLoop() {
+  cancelAnimationFrame(raf); ending = false; lastCount = null; lastSec = null;
+  $('race').innerHTML = '<div class="waiting">곧 시작해요…</div>'; rows.clear();
+  $('teambar').classList.toggle('on', !!S.info.team);
+  const loop = () => { frame(); raf = requestAnimationFrame(loop); };
+  loop();
+}
+function stopFx() { cancelAnimationFrame(raf); Sound.beatStop(); $('count').classList.remove('on'); $('last').classList.remove('on'); document.body.classList.remove('hurry'); }
+function bigText(id, text, cls = '') {
+  const box = $(id), sp = box.firstElementChild;
+  box.classList.toggle('on', text != null);
+  if (text == null || sp.dataset.t === String(text)) return false;
+  sp.dataset.t = String(text); sp.textContent = text; sp.className = cls;
+  sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = ''; return true;
+}
+let lastRace = 0;
+function frame() {
+  const I = S.info; if (!I || I.state !== 'play') return;
+  const now = S.db.now(), toStart = I.startAt - now, left = I.endAt - now, dur = I.dur * 1000;
+  if (toStart > 0) {
+    const n = Math.min(3, Math.ceil(toStart / 1000));
+    if (bigText('count', String(n))) Sound.count(1);
+    $('tnum').textContent = I.dur; $('ring').style.strokeDashoffset = 0;
+    return;
+  }
+  if (toStart > -700) { if (bigText('count', 'GO!', 'go')) { Sound.count(0); Sound.beatStart(); } }
+  else bigText('count', null);
+  const sec = Math.max(0, Math.ceil(left / 1000));
+  $('tnum').textContent = sec;
+  $('ring').style.strokeDashoffset = 276.5 * (1 - Math.max(0, left) / dur);
+  if (sec <= 5 && sec > 0) { document.body.classList.add('hurry'); if (bigText('last', String(sec))) { Sound.tick(); Sound.beatFast(); } }
+  if (performance.now() - lastRace > 200) { lastRace = performance.now(); renderRace(); }
+  if (left <= 0 && !ending) {
+    ending = true; bigText('last', 'STOP'); Sound.beatStop(); Sound.end();
+    setTimeout(finishRound, 1300);    // 휴대폰의 마지막 점수가 들어올 시간
+  }
+}
+function renderRace() {
+  const list = ranked(S.players), top = list.slice(0, 10), max = Math.max(1, ...top.map((p) => p.score));
+  $('plCount').textContent = list.length;
+  if (!top.length) return;
+  const w = $('race').querySelector('.waiting'); if (w) w.remove();
+  const keep = new Set(top.map((p) => p.id));
+  for (const [id, el] of rows) if (!keep.has(id)) { el.remove(); rows.delete(id); }
+  top.forEach((p, i) => {
+    let el = rows.get(p.id);
+    const c = S.info.team ? (TEAMS.find((t) => t.key === p.team)?.color || '#888') : GAMES[S.info.game].color;
+    if (!el) {
+      el = document.createElement('div'); el.className = 'row';
+      el.innerHTML = `<span class="rk"></span><div class="bar"><div class="fill"></div><div class="who"><span></span><span></span></div></div><span class="sc"></span>`;
+      el.style.transform = `translateY(${(i + 1) * 110}%)`;
+      $('race').appendChild(el); rows.set(p.id, el);
+    }
+    el.style.setProperty('--c', c);
+    el.style.transform = `translateY(${i * 110}%)`;
+    el.querySelector('.rk').textContent = i + 1;
+    el.querySelector('.fill').style.width = (p.score / max * 100) + '%';
+    const who = el.querySelectorAll('.who span'); who[0].textContent = p.av || '⭐'; who[1].textContent = p.name;
+    el.querySelector('.sc').textContent = p.score;
+  });
+  if (S.info.team) {
+    const sum = { a: 0, b: 0 }; list.forEach((p) => sum[p.team] != null && (sum[p.team] += p.score));
+    const tot = sum.a + sum.b || 1;
+    $('tbA').style.flexGrow = 0.15 + sum.a / tot; $('tbB').style.flexGrow = 0.15 + sum.b / tot;
+    $('tbA').textContent = `블루팀 ${sum.a}`; $('tbB').textContent = `${sum.b} 핑크팀`;
+  }
+}
+async function finishRound() {
+  stopFx();
+  const I = S.info, up = { 'info/state': 'end' };
+  if (I.cumul && (I.counted || 0) < I.round) {
+    for (const [id, p] of Object.entries(S.players)) if (p && p.name) up['players/' + id + '/total'] = (p.total | 0) + (p.score | 0);
+    up['info/counted'] = I.round;
+  }
+  await S.db.update('', up);
+}
+
+/* ---------- 결과 ---------- */
+function showResult() {
+  stopFx(); show('result'); setGameTag('pl'); renderResult();
+  Sound.fanfare(); setTimeout(confetti, 900);
+}
+let lastResult = '';
+function renderResult() {
+  const I = S.info, key = I.cumul ? 'total' : 'score', list = ranked(S.players, key);
+  const sig = I.round + JSON.stringify(list.map((p) => [p.id, p.name, p.av, p.score, p.total, p.team]));
+  if (sig === lastResult) return; lastResult = sig;
+  $('rTitle').textContent = I.cumul ? `🏆 누적 순위 · ${I.round}판째` : '🏆 결과 발표';
+  $('rSub').textContent = `${GAMES[I.game].ko} · ${list.length}명 참여`;
+  const tw = $('teamwin');
+  if (I.team) {
+    const sum = { a: 0, b: 0 }; list.forEach((p) => sum[p.team] != null && (sum[p.team] += p.score));
+    const win = sum.a === sum.b ? null : sum.a > sum.b ? TEAMS[0] : TEAMS[1];
+    tw.innerHTML = win ? `<span style="color:${win.color}">${win.ko} 승리!</span> <span style="color:var(--mute)">${sum.a} : ${sum.b}</span>` : `무승부! <span style="color:var(--mute)">${sum.a} : ${sum.b}</span>`;
+    tw.classList.add('on');
+  } else tw.classList.remove('on');
+  const pod = [list[1], list[0], list[2]], cls = ['p2', 'p1', 'p3'], num = [2, 1, 3];
+  $('podium').innerHTML = pod.map((p, i) => p ? `<div class="pod ${cls[i]}"><div class="av">${esc(p.av || '⭐')}</div><div class="nm">${esc(p.name)}</div><div class="pt">${p[key]}점</div><div class="blk">${num[i]}</div></div>` : `<div class="pod ${cls[i]}" style="visibility:hidden"><div class="blk"></div></div>`).join('');
+  $('rest').innerHTML = list.slice(3, 20).map((p, i) => `<span><b>${i + 4}</b>${esc(p.name)} · ${p[key]}</span>`).join('');
+}
+function confetti() {
+  const cols = ['#C8FF3D', '#FF4D8D', '#5AA8FF', '#FFC23D', '#3DFFB0', '#B57BFF'];
+  for (let i = 0; i < 110; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = 2.4 + Math.random() * 2 + 's'; c.style.animationDelay = Math.random() * 0.7 + 's';
+    if (Math.random() < 0.4) c.style.borderRadius = '50%';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5500);
+  }
+}
+
+/* ---------- 시작 ---------- */
+let booted = false;
+async function boot() {
+  if (booted) return; booted = true;
+  buildHome();
+  const saved = sessionStorage.getItem('b30-room');
+  if (saved) {
+    const tmp = await store(saved), info = await tmp.get('info');
+    if (info && info.state !== 'closed') { await openRoom(saved); if (info.state === 'pick') goHome(); return; }
+    sessionStorage.removeItem('b30-room');
+  }
+  goHome();
+  if (!LOCAL) (await store('x')).onConnected((ok) => { if (!S.code) { $('netChip').textContent = ok ? '● 연결됨' : '● 연결 끊김'; $('netChip').style.color = ok ? 'var(--mint)' : 'var(--pink)'; } });
+  else { $('netChip').textContent = '● 연습 모드'; $('netChip').style.color = 'var(--gold)'; }
+}
+</script>
+</body>
+</html>

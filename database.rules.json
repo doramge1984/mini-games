@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "battle30": {
+      "$room": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}
