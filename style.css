@@ -33,6 +33,6 @@ input{font:inherit}
 .modal .box{background:var(--bg2);border:1px solid var(--line2);border-radius:22px;padding:32px;min-width:min(420px,90vw);text-align:center}
 .modal h3{font-size:1.4rem;margin-bottom:.4em}
 .modal p{color:var(--mute);margin-bottom:1.4em;line-height:1.5}
-.modal .row{display:flex;gap:10px;justify-content:center}
+.modal .mrow{display:flex;gap:10px;justify-content:center}
 @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}

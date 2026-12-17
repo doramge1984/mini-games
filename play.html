@@ -41,6 +41,9 @@ label.f small{color:var(--dim);font-weight:600;margin-left:.4em}
 .pulse{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:pl 1.6s infinite}
 @keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%, transparent)}100%{box-shadow:0 0 0 18px transparent}}
 .link{color:var(--mute);text-decoration:underline;font-size:.9em}
+.leave{font-size:.85em;font-weight:800;padding:0 12px;height:38px;border-radius:10px;border:1px solid var(--line2);color:var(--mute);margin-left:6px}
+.hudx{flex:none;width:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mute);font-size:1.1em;font-weight:900}
+.byeic{font-size:3.4em}
 
 /* 게임 화면 */
 #game{padding-top:calc(12px + env(safe-area-inset-top))}
@@ -130,7 +133,7 @@ body.hurry .hud .t b{color:var(--pink)}
 
 <!-- 대기 -->
 <section class="screen" id="wait">
-  <div class="brand"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span><span class="sp"></span><button class="mute" id="btnMute">🔊</button></div>
+  <div class="brand"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span><span class="sp"></span><button class="mute" id="btnMute">🔊</button><button class="leave" data-leave>나가기</button></div>
   <div class="gcard"><div class="row1"><span class="ic" id="wIcon"></span><div><div class="en" id="wEn"></div><h3 id="wName"></h3></div></div><p id="wHow"></p></div>
   <div class="center">
     <div class="me"><span class="av" id="wAv"></span><span id="wMe"></span></div>
@@ -144,13 +147,13 @@ body.hurry .hud .t b{color:var(--pink)}
 
 <!-- 게임 -->
 <section class="screen" id="game">
-  <div class="hud"><div class="t"><small>남은 시간</small><b id="gTime">30</b></div><div><small>내 점수</small><b id="gScore">0</b></div><div><small>지금 순위</small><b id="gRank">-</b></div></div>
+  <div class="hud"><div class="t"><small>남은 시간</small><b id="gTime">30</b></div><div><small>내 점수</small><b id="gScore">0</b></div><div><small>지금 순위</small><b id="gRank">-</b></div><button class="hudx" data-leave title="나가기">✕</button></div>
   <div id="arena"></div>
 </section>
 
 <!-- 끝 -->
 <section class="screen" id="done">
-  <div class="brand"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span></div>
+  <div class="brand"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span><span class="sp"></span><button class="leave" data-leave>나가기</button></div>
   <div class="center">
     <h2 id="dTitle">끝! 수고했어요 🎉</h2>
     <div class="rankbig" id="dRank">-<small>위</small></div>
@@ -160,10 +163,27 @@ body.hurry .hud .t b{color:var(--pink)}
   </div>
 </section>
 
+<!-- 끝남 / 나감 -->
+<section class="screen" id="bye">
+  <div class="brand"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span></div>
+  <div class="center">
+    <div class="byeic" id="byeIc">👋</div>
+    <h2 id="byeTitle">게임이 끝났어요</h2>
+    <p id="byeSub">참여해 줘서 고마워요!<br>이제 이 창은 닫아도 돼요.</p>
+    <button class="btn go" id="btnBack" style="min-width:220px;margin-top:8px">다시 들어가기</button>
+  </div>
+</section>
+
+<div class="modal" id="leaveModal"><div class="box">
+  <h3>게임에서 나갈까요?</h3>
+  <p>큰 화면의 참여자 목록에서 내 이름이 빠져요.</p>
+  <div class="mrow"><button class="btn" id="lvNo">계속할래요</button><button class="btn go" id="lvYes">나가기</button></div>
+</div></div>
+
 <div class="credit" id="credit" style="position:fixed;right:12px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px"></div>
 
 <script type="module">
-import { $, esc, GAMES, AVATARS, TEAMS, store, deviceId, cleanCode, ranked, Sound, buzz, CREDIT } from './core.js';
+import { $, esc, GAMES, AVATARS, TEAMS, HOST_GONE_MS, store, deviceId, cleanCode, ranked, Sound, buzz, CREDIT } from './core.js';
 
 $('credit').textContent = CREDIT;
 const qs = new URLSearchParams(location.search);
@@ -180,14 +200,61 @@ addEventListener('pointerdown', () => Sound.unlock());
 /* ---------- 방 찾기 ---------- */
 function askCode(title, sub) { $('enTitle').textContent = title; $('enSub').textContent = sub; show('enter'); }
 $('btnCode').onclick = () => { const c = cleanCode($('codeIn').value); if (c.length >= 4) { P.code = c; history.replaceState(null, '', '?room=' + c + (qs.get('local') === '1' ? '&local=1' : '')); enter(); } };
+let offs = [], hostT = 0;
 async function enter() {
   if (!P.code) return askCode('방 번호를 넣어 주세요', '큰 화면에 보이는 숫자 4자리예요.');
   P.db = await store(P.code);
-  const info = await P.db.get('info');
-  if (!info || info.state === 'closed') return askCode('🔍 방을 찾을 수 없어요', '큰 화면의 QR을 다시 찍거나 방 번호를 확인해 주세요.');
-  P.db.on('info', (v) => { P.info = v; route(); });
-  P.db.on('players', (v) => { P.players = v || {}; P.me = P.players[PID] || null; onPlayers(); });
+  const [info, host] = await Promise.all([P.db.get('info'), P.db.get('host')]);
+  if (!info || info.state === 'closed' || hostGoneFor(host) > HOST_GONE_MS) {
+    P.db.offline();
+    return askCode('🔍 방을 찾을 수 없어요', '이미 끝난 방이에요. 큰 화면의 QR을 다시 찍거나 방 번호를 확인해 주세요.');
+  }
+  P.ended = false;
+  offs.push(P.db.on('info', (v) => { P.info = v; route(); }));
+  offs.push(P.db.on('players', (v) => { P.players = v || {}; P.me = P.players[PID] || null; onPlayers(); }));
+  offs.push(P.db.on('host', onHost));
 }
+/* 진행자 화면이 닫힌 지 얼마나 됐는지 (열려 있으면 0) */
+function hostGoneFor(v) { return typeof v === 'number' ? Math.max(0, P.db.now() - v) : 0; }
+function onHost(v) {
+  clearTimeout(hostT);
+  if (typeof v !== 'number' || P.ended) return;
+  const wait = HOST_GONE_MS - hostGoneFor(v);
+  hostT = setTimeout(() => finish('end', '진행자 화면이 닫혀서 게임이 끝났어요.'), Math.max(0, wait));
+}
+
+/* ---------- 끝내기 · 나가기: 듣기를 멈추고 연결도 끊어요 ---------- */
+function finish(kind, why) {
+  if (P.ended) return; P.ended = true;
+  stopGame(); clearTimeout(hostT);
+  offs.forEach((f) => f && f()); offs = [];
+  P.db?.offline();
+  P.info = null; P.players = {}; P.me = null; editing = false;
+  $('leaveModal').classList.remove('on');
+  if (kind === 'leave') {
+    $('byeIc').textContent = '🚪'; $('byeTitle').textContent = '나왔어요';
+    $('byeSub').innerHTML = '이제 이 창은 닫아도 돼요.<br>다시 하고 싶으면 아래 버튼을 눌러요.';
+  } else {
+    $('byeIc').textContent = '👋'; $('byeTitle').textContent = '게임이 끝났어요';
+    $('byeSub').innerHTML = esc(why || '진행자가 방을 닫았어요.') + '<br>참여해 줘서 고마워요! 이제 이 창은 닫아도 돼요.';
+  }
+  $('btnBack').textContent = kind === 'leave' ? '다시 들어가기' : '다른 방 들어가기';
+  $('btnBack').dataset.kind = kind;
+  document.body.classList.remove('hurry'); accent(null);
+  show('bye'); buzz([20, 40, 20]);
+}
+$('btnBack').onclick = () => {
+  if ($('btnBack').dataset.kind === 'leave') enter();
+  else { P.code = ''; $('codeIn').value = ''; askCode('방 번호를 넣어 주세요', '큰 화면에 보이는 숫자 4자리예요.'); }
+};
+document.addEventListener('click', (e) => { if (e.target.closest('[data-leave]')) $('leaveModal').classList.add('on'); });
+$('lvNo').onclick = () => $('leaveModal').classList.remove('on');
+$('lvYes').onclick = async () => {
+  $('leaveModal').classList.remove('on');
+  const db = P.db; stopGame();
+  if (db) await Promise.race([db.remove('players/' + PID), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+  finish('leave');
+};
 
 /* ---------- 입장 ---------- */
 $('avs').innerHTML = AVATARS.map((a) => `<button data-a="${a}">${a}</button>`).join('');
@@ -213,7 +280,8 @@ function fillGame(prefix) {
 /* ---------- 화면 고르기 ---------- */
 function route() {
   const I = P.info;
-  if (!I || I.state === 'closed') { stopGame(); return askCode('게임이 끝났어요', '새로 시작하면 큰 화면의 새 QR을 찍어 주세요.'); }
+  if (P.ended) return;
+  if (!I || I.state === 'closed') return finish('end', '진행자가 방을 닫았어요.');
   accent(I.game);
   if (!P.me || !P.me.name || editing) {
     if (P.shown !== 'join') { fillGame('j'); show('join'); }
@@ -279,12 +347,13 @@ let raf = 0, cur = null;
 function startGame() {
   stopGame();
   P.score = 0; P.t = 0; $('gScore').textContent = 0; $('gRank').textContent = '-';
-  const I = P.info;
+  let I = P.info; const round = I.round;
   $('arena').innerHTML = '<div class="ov on" id="ov"><span>3</span></div>';
   show('game');
   cur = GAMES_IMPL[I.game]?.(); if (cur) cur.mount($('arena'));
   let started = false, ended = false, lastN = '';
   const loop = () => {
+    if (P.info && P.info.round === round) I = P.info;   // 진행자가 '이번 판 그만'을 누르면 끝 시각이 바뀌어요
     const now = P.db.now(), toStart = I.startAt - now, left = I.endAt - now;
     if (toStart > 0) {
       const n = String(Math.min(3, Math.ceil(toStart / 1000)));

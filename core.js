@@ -21,6 +21,7 @@ export const PASSWORD = '1111';            // 진행자 비밀번호
 export const CREDIT = '© FlowDX · ai@flowdx.kr';
 export const COUNT_MS = 3600;              // 시작 전 3·2·1 카운트
 export const TIMES = [20, 30, 60];         // 고를 수 있는 게임 시간(초), 기본 30
+export const HOST_GONE_MS = 2 * 60 * 1000; // 진행자 화면이 닫히고 이만큼 지나면 휴대폰도 끝내요 (2분)
 
 /* ---------- 게임 6가지 ---------- */
 export const GAMES = {
@@ -83,7 +84,10 @@ export function ranked(players, key = 'score') {
 
 /* =========================================================
    저장소 — Firebase 또는 연습 모드(같은 브라우저의 탭끼리)
-   store(code) → { on, get, set, update, remove, now() }
+   store(code) → { on, get, set, update, remove, now(), presence(), offline() }
+   - on(...)은 '그만 듣기' 함수를 돌려줘요
+   - presence('host'): 진행자 화면이 열려 있으면 true, 닫히면 닫힌 시각(숫자)을 적어요
+   - offline(): 이 기기의 실시간 연결을 끊어요 (게임이 끝난 휴대폰용)
    ========================================================= */
 let fbApi = null;
 async function fb() {
@@ -102,9 +106,19 @@ export async function store(code) {
   const ROOT = BASE + '/' + code;
   if (LOCAL) return localStore(ROOT);
   const { api, db, now } = await fb();
+  api.goOnline(db);                         // 나갔다가 다시 들어올 때를 위해
   const r = (p) => api.ref(db, p ? ROOT + '/' + p : ROOT);
   return {
     local: false, now,
+    offline: () => api.goOffline(db),
+    presence: (p) => {
+      let alive = true;
+      const unsub = api.onValue(api.ref(db, '.info/connected'), (s) => {
+        if (!s.val() || !alive) return;
+        api.onDisconnect(r(p)).set(api.serverTimestamp()).then(() => alive && api.set(r(p), true));
+      });
+      return async () => { alive = false; unsub(); try { await api.onDisconnect(r(p)).cancel(); } catch (e) {} };
+    },
     on: (p, cb) => api.onValue(r(p), (s) => cb(s.val())),
     get: async (p) => (await api.get(r(p))).val(),
     set: (p, v) => api.set(r(p), v),
@@ -133,6 +147,13 @@ function localStore(ROOT) {
   addEventListener('storage', (e) => { if (e.key === KEY) { tree = read(); notify(); } });
   return {
     local: true, now: () => Date.now(),
+    offline: () => {},
+    presence: (p) => {
+      put(p, true); commit();
+      const gone = () => { put(p, Date.now()); commit(); };
+      addEventListener('pagehide', gone);
+      return async () => removeEventListener('pagehide', gone);
+    },
     on: (p, cb) => { const s = { p, cb, last: undefined }; subs.add(s); setTimeout(() => { const v = at(tree, p); s.last = JSON.stringify(v); cb(clone(v)); }, 0); return () => subs.delete(s); },
     get: async (p) => clone(at(tree, p)),
     set: async (p, v) => { put(p, v); commit(); },

@@ -17,6 +17,10 @@ body{font-size:clamp(14px,1.05vw,22px)}
 .logo b i{font-style:normal;color:var(--accent)}
 .logo span{color:var(--mute);font-size:.85em;font-weight:700}
 .top .sp{flex:1}
+.closeroom{padding:.55em 1.1em;border-radius:12px;border:1px solid color-mix(in srgb,var(--pink) 60%,transparent);color:var(--pink);font-weight:800;background:rgba(255,77,141,.08)}
+.closeroom:hover{background:rgba(255,77,141,.18)}
+.stopbtn{padding:.7em 1.3em;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);font-weight:800}
+.stopbtn:hover{background:rgba(255,77,141,.18);border-color:var(--pink)}
 .icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.04)}
 
 /* 잠금 */
@@ -109,7 +113,7 @@ body.hurry .timer b{color:var(--pink)}
 .waiting{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:1.3em}
 
 /* 카운트다운 */
-#count{position:fixed;inset:0;display:none;place-items:center;z-index:30;background:rgba(5,6,12,.55);backdrop-filter:blur(3px)}
+#count{position:fixed;inset:0;display:none;place-items:center;z-index:30;pointer-events:none;background:rgba(5,6,12,.55);backdrop-filter:blur(3px)}
 #count.on{display:grid}
 #count span{font-family:var(--en);font-weight:900;font-size:min(34vw,60vh);color:var(--accent);text-shadow:0 0 80px color-mix(in srgb,var(--accent) 60%, transparent);animation:pop .5s both}
 #count span.go{font-size:min(16vw,30vh)}
@@ -147,6 +151,7 @@ body.hurry .timer b{color:var(--pink)}
   <div class="logo"><b>30<i>″</i> BATTLE</b><span>30초 배틀</span></div>
   <div class="sp"></div>
   <span class="chip" id="netChip">● 연결 중</span>
+  <button class="closeroom" id="btnClose" hidden title="방을 닫으면 모든 휴대폰도 끝나요">방 닫기 ✕</button>
   <button class="icon" id="btnMute" title="소리 켜기/끄기">🔊</button>
   <button class="icon" id="btnFull" title="전체 화면">⛶</button>
 </header>
@@ -201,6 +206,7 @@ body.hurry .timer b{color:var(--pink)}
   <div class="phead">
     <div class="gtag"><span class="ic" id="plIcon"></span><div><div class="en" id="plEn"></div><h2 id="plName"></h2></div></div>
     <span class="chip">참여 <b id="plCount" style="color:var(--ink)">0</b>명</span>
+    <button class="stopbtn" id="btnStop" title="지금 바로 이번 판을 끝내요">⏹ 이번 판 그만</button>
     <div class="timer"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/><circle class="fg" id="ring" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="tnum">30</b></div>
   </div>
   <div class="teambar" id="teambar"><div class="a" id="tbA"></div><div class="b" id="tbB"></div></div>
@@ -225,9 +231,9 @@ body.hurry .timer b{color:var(--pink)}
 <div id="last"><span></span></div>
 
 <div class="modal" id="modal"><div class="box">
-  <h3>처음부터 새로 할까요?</h3>
-  <p>지금 방의 참여자와 점수가 모두 지워지고<br>다음 게임은 새 QR로 시작해요.</p>
-  <div class="row"><button class="btn" id="mNo">계속할게요</button><button class="btn go" id="mYes">새로 시작</button></div>
+  <h3>방을 닫고 끝낼까요?</h3>
+  <p>모든 휴대폰에 <b>"게임이 끝났어요"</b>가 뜨고 연결이 끊겨요.<br>참여자와 점수도 지워지고, 다음 게임은 새 QR로 시작해요.</p>
+  <div class="mrow"><button class="btn" id="mNo">계속할게요</button><button class="btn go" id="mYes" style="background:var(--pink)">방 닫기</button></div>
 </div></div>
 
 <div class="credit" id="credit"></div>
@@ -236,7 +242,7 @@ body.hurry .timer b{color:var(--pink)}
 import { $, esc, GAMES, TEAMS, TIMES, COUNT_MS, PASSWORD, CREDIT, LOCAL, store, makeCode, playUrl, ranked, Sound } from './core.js';
 
 $('credit').textContent = CREDIT;
-const S = { code: null, db: null, info: null, players: {}, off: [], game: 'tap', dur: 30, team: false, cumul: false, shown: '' };
+const S = { code: null, db: null, info: null, players: {}, off: [], stopPresence: null, game: 'tap', dur: 30, team: false, cumul: false, shown: '' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('b30-host-opts') || '{}')); } catch (e) {}
 const saveOpts = () => localStorage.setItem('b30-host-opts', JSON.stringify({ dur: S.dur, team: S.team, cumul: S.cumul }));
 
@@ -276,7 +282,7 @@ function buildHome() {
   seg('segCumul', () => S.cumul ? '1' : '0', (v) => S.cumul = v === '1');
 }
 function goHome() {
-  accent('tap'); show('home');
+  accent('tap'); show('home'); $('btnClose').hidden = !S.code;
   const n = Object.keys(S.players || {}).length;
   $('keepNote').hidden = !S.code;
   $('keepNote').textContent = S.code ? `방 ${S.code} 유지 중 · 참여자 ${n}명 그대로` : '';
@@ -289,6 +295,10 @@ async function openRoom(code) {
   S.db = await store(code);
   S.off.push(S.db.on('info', (v) => { S.info = v; render(); }));
   S.off.push(S.db.on('players', (v) => { S.players = v || {}; onPlayers(); }));
+  // 이 화면이 열려 있는 동안 '진행자 있음' 표시. 창을 닫으면 휴대폰들이 알고 2분 뒤 스스로 끝내요.
+  if (S.stopPresence) S.stopPresence();
+  S.stopPresence = S.db.presence('host');
+  $('btnClose').hidden = false;
   S.db.onConnected((ok) => { $('netChip').textContent = LOCAL ? '● 연습 모드' : ok ? '● 연결됨' : '● 연결 끊김'; $('netChip').style.color = ok ? 'var(--mint)' : 'var(--pink)'; });
 }
 async function pickGame(g) {
@@ -372,12 +382,23 @@ async function startRound() {
 $('btnStart').onclick = startRound;
 $('btnAgain').onclick = startRound;
 $('btnHome1').onclick = $('btnHome2').onclick = () => { stopFx(); S.db.update('info', { state: 'pick' }); goHome(); };
-$('btnReset').onclick = () => $('modal').classList.add('on');
+/* 진행 중인 판을 바로 끝내요. 3·2·1 카운트 중이면 대기실로 돌아가요. */
+$('btnStop').onclick = async () => {
+  const I = S.info; if (!I || I.state !== 'play') return;
+  const now = S.db.now();
+  if (now < I.startAt) { stopFx(); await S.db.update('info', { state: 'lobby' }); }
+  else if (I.endAt > now + 300) await S.db.update('info', { endAt: now });
+};
+/* 방 닫기: 모든 휴대폰에 '끝났어요'를 보내고 방을 지워요 */
+const askClose = () => $('modal').classList.add('on');
+$('btnReset').onclick = askClose;
+$('btnClose').onclick = askClose;
 $('mNo').onclick = () => $('modal').classList.remove('on');
 $('mYes').onclick = async () => {
   $('modal').classList.remove('on'); stopFx();
   const db = S.db; S.off.forEach((f) => f && f()); S.off = [];
-  if (db) await db.set('info', { state: 'closed' }).then(() => setTimeout(() => db.remove(''), 1500));
+  if (S.stopPresence) { await S.stopPresence(); S.stopPresence = null; }
+  if (db) await db.set('info', { state: 'closed', at: db.now() }).then(() => setTimeout(() => db.remove(''), 1500));
   S.code = null; S.db = null; S.info = null; S.players = {}; known = new Set(); lastState = '';
   sessionStorage.removeItem('b30-room'); goHome();
 };
