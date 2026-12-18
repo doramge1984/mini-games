@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090B14">
+<title>그림 릴레이 · 참여하기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+:root{--accent:#FF9F43}
+body{font-size:16px;touch-action:manipulation;-webkit-user-select:none;user-select:none;background-size:auto,auto,40px 40px,40px 40px}
+input{-webkit-user-select:text;user-select:text}
+.screen{flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+.brand{display:flex;align-items:center;gap:.5em;margin-bottom:14px}
+.brand b{font-family:var(--en);font-weight:900;font-size:1.05em}
+.brand b i{font-style:normal;color:var(--accent)}
+.brand span{color:var(--mute);font-size:.85em;font-weight:700}
+.brand .sp{flex:1}
+.mute{font-size:18px;width:38px;height:38px;border-radius:10px;border:1px solid var(--line2)}
+.leave{font-size:.85em;font-weight:800;padding:0 12px;height:38px;border-radius:10px;border:1px solid var(--line2);color:var(--mute)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.center h2{font-size:1.55em;font-weight:900;line-height:1.3}
+.center p{color:var(--mute);line-height:1.55}
+.gcard{border:1px solid var(--line2);border-radius:20px;padding:16px;background:rgba(255,255,255,.04);width:100%}
+.gcard h3{font-size:1.2em;font-weight:900;margin-bottom:6px}
+.gcard p{color:var(--mute);font-size:.92em;line-height:1.55}
+label.f{display:block;font-weight:800;margin:18px 0 8px}
+label.f small{color:var(--dim);font-weight:600;margin-left:.4em}
+.inp{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font-size:1.1em;font-weight:700;outline:none}
+.inp:focus{border-color:var(--accent)}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.avs button{aspect-ratio:1;border-radius:12px;font-size:1.5em;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.avs button.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%, transparent)}
+.wide{width:100%;margin-top:22px;padding:17px;font-size:1.1em}
+.me{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line2);font-weight:900;font-size:1.15em}
+.me .av{font-size:1.5em}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--accent);animation:pl 1.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%, transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.link{color:var(--mute);text-decoration:underline;font-size:.9em}
+.big{font-size:3.4em;line-height:1}
+
+/* 상단 정보 */
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hud .tag{flex:1;min-width:0;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:8px 12px}
+.hud .tag small{display:block;color:var(--mute);font-size:.72em;font-weight:800}
+.hud .tag b{display:block;font-weight:900;font-size:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em}
+.hud .tm{width:64px;text-align:center;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:8px 0}
+.hud .tm small{display:block;color:var(--mute);font-size:.72em;font-weight:800}
+.hud .tm b{font-family:var(--en);font-weight:900;font-size:1.35em;color:var(--accent)}
+body.hurry .hud .tm b{color:var(--pink)}
+.hudx{flex:none;width:40px;align-self:stretch;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mute);font-weight:900}
+
+/* 단어 고르기 */
+.choices{display:flex;flex-direction:column;gap:12px;width:100%}
+.choices button{padding:20px;border-radius:18px;font-size:1.5em;font-weight:900;background:rgba(255,255,255,.07);border:1px solid var(--line2)}
+.choices button:active{background:color-mix(in srgb,var(--accent) 30%, transparent)}
+
+/* 그리기 */
+.canvasbox{position:relative;width:100%;aspect-ratio:1;max-height:calc(100% - 0px);border-radius:18px;overflow:hidden;background:#fff;flex:none;align-self:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.canvasbox canvas{width:100%;height:100%;display:block;touch-action:none}
+#draw .canvasbox{width:min(100%,calc(100dvh - 280px))}
+.tools{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.colors{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.colors button{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.15)}
+.colors button.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent);transform:scale(1.05)}
+.trow{display:flex;gap:8px}
+.trow button{flex:1;height:46px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line2);font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px}
+.trow button.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%, transparent)}
+.trow .dot{display:inline-block;border-radius:50%;background:var(--ink)}
+.rule{color:var(--dim);font-size:.8em;text-align:center;margin-top:4px}
+
+/* 맞히기 */
+#guess .canvasbox{width:min(100%,calc(100dvh - 270px))}
+.gform{display:flex;gap:8px;margin-top:12px}
+.gform .inp{flex:1;padding:14px}
+.gform button{flex:none;padding:0 20px;border-radius:14px;font-weight:900;background:var(--accent);color:#0A0C14}
+.gform button:disabled{opacity:.35}
+.gmsg{min-height:1.6em;text-align:center;font-weight:900;margin-top:10px}
+.gmsg.ok{color:var(--mint)} .gmsg.no{color:var(--pink)} .gmsg.close{color:var(--gold)}
+.solved{display:none;margin-top:12px;padding:14px;border-radius:16px;text-align:center;font-weight:900;font-size:1.15em;background:rgba(61,255,176,.12);border:1px solid rgba(61,255,176,.4);color:var(--mint)}
+.solved.on{display:block;animation:pop .4s both}
+
+.ans{font-size:2.6em;font-weight:900;color:var(--accent)}
+.pts{font-family:var(--en);font-weight:900;font-size:2.2em;color:var(--mint)}
+.rankbig{font-family:var(--en);font-weight:900;font-size:4.2em;color:var(--accent);line-height:1}
+.rankbig small{font-size:.35em;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<!-- 방 번호 -->
+<section class="screen" id="enter">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span></div>
+  <div class="center">
+    <h2 id="enTitle">방 번호를 넣어 주세요</h2>
+    <p id="enSub">큰 화면에 보이는 숫자 4자리예요.</p>
+    <input class="inp" id="codeIn" inputmode="numeric" maxlength="6" placeholder="0000" style="text-align:center;letter-spacing:.3em;font-size:1.6em;max-width:220px">
+    <button class="btn go" id="btnCode" style="min-width:220px">들어가기</button>
+  </div>
+</section>
+
+<!-- 입장 -->
+<section class="screen" id="join">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span></div>
+  <div class="gcard"><h3>🎨 그림 릴레이</h3><p>차례가 되면 휴대폰에 단어가 나와요. 큰 화면에 그림으로 설명해 주세요. 다른 사람이 그릴 땐 정답을 입력해요!</p></div>
+  <label class="f" for="nameIn">이름(닉네임)<small>NAME</small></label>
+  <input class="inp" id="nameIn" maxlength="10" placeholder="최대 10글자" autocomplete="off">
+  <label class="f">아이콘 고르기<small>ICON</small></label>
+  <div class="avs" id="avs"></div>
+  <button class="btn go wide" id="btnJoin">입장하기</button>
+</section>
+
+<!-- 대기 / 다른 사람이 단어 고르는 중 -->
+<section class="screen" id="wait">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span><span class="sp"></span><button class="mute" id="btnMute">🔊</button><button class="leave" data-leave>나가기</button></div>
+  <div class="center">
+    <div class="big" id="wIc">🎨</div>
+    <h2 id="wTitle">준비 완료!</h2>
+    <p id="wSub">진행자가 시작하면 바로 시작돼요</p>
+    <div class="me"><span class="av" id="wAv"></span><span id="wMe"></span></div>
+    <div style="display:flex;align-items:center;gap:10px;color:var(--mute);font-weight:700"><span class="pulse"></span>함께하는 사람 <b id="wCount" style="color:var(--ink)">0</b>명</div>
+    <button class="link" id="btnRename">이름·아이콘 바꾸기</button>
+  </div>
+</section>
+
+<!-- 내 차례: 단어 고르기 -->
+<section class="screen" id="choose">
+  <div class="hud"><div class="tag"><small>내 차례예요!</small><b>그릴 단어를 골라요</b></div><div class="tm"><small>남은</small><b id="cTime">15</b></div></div>
+  <div class="center">
+    <div class="big">🎨</div>
+    <p>하나를 누르면 바로 그리기가 시작돼요.<br>시간이 지나면 첫 번째 단어로 정해져요.</p>
+    <div class="choices" id="choices"></div>
+  </div>
+</section>
+
+<!-- 내 차례: 그리기 -->
+<section class="screen" id="draw">
+  <div class="hud"><div class="tag"><small>이 단어를 그려요</small><b id="dWord">-</b></div><div class="tm"><small>남은</small><b id="dTime">-</b></div><div class="tm"><small>맞힘</small><b id="dOk">0</b></div></div>
+  <div class="canvasbox"><canvas id="dcv"></canvas></div>
+  <div class="tools">
+    <div class="colors" id="colors"></div>
+    <div class="trow" id="sizes"></div>
+    <div class="trow"><button id="tEraser">🧽 지우개</button><button id="tUndo">↩︎ 되돌리기</button><button id="tClear">🗑 전부 지우기</button></div>
+  </div>
+  <div class="rule">글자나 숫자를 쓰면 안 돼요! 그림으로만 설명해요 🙂</div>
+</section>
+
+<!-- 다른 사람 차례: 맞히기 -->
+<section class="screen" id="guess">
+  <div class="hud"><div class="tag"><small id="gWho">-</small><b id="gHint">-</b></div><div class="tm"><small>남은</small><b id="gTime">-</b></div><button class="hudx" data-leave title="나가기">✕</button></div>
+  <div class="canvasbox"><canvas id="gcv"></canvas></div>
+  <form class="gform" id="gform" autocomplete="off"><input class="inp" id="gIn" maxlength="20" placeholder="정답을 입력해요" enterkeyhint="send"><button id="gBtn">보내기</button></form>
+  <div class="solved" id="solved"></div>
+  <div class="gmsg" id="gmsg"></div>
+</section>
+
+<!-- 정답 공개 -->
+<section class="screen" id="reveal">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span><span class="sp"></span><button class="leave" data-leave>나가기</button></div>
+  <div class="center">
+    <p>정답은</p>
+    <div class="ans" id="rWord">-</div>
+    <div class="pts" id="rPts"></div>
+    <p id="rSub"></p>
+    <div class="me"><span class="av" id="rAv"></span><span id="rMe"></span></div>
+    <p style="font-size:.9em">곧 다음 차례가 시작돼요</p>
+  </div>
+</section>
+
+<!-- 최종 -->
+<section class="screen" id="final">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span><span class="sp"></span><button class="leave" data-leave>나가기</button></div>
+  <div class="center">
+    <h2>끝! 수고했어요 🎉</h2>
+    <div class="rankbig" id="fRank">-<small>위</small></div>
+    <div class="me"><span class="av" id="fAv"></span><span id="fScore">0점</span></div>
+    <p>큰 화면에서 모두의 그림을 함께 봐요</p>
+  </div>
+</section>
+
+<!-- 끝남 / 나감 -->
+<section class="screen" id="bye">
+  <div class="brand"><b>DRAW <i>RELAY</i></b><span>그림 릴레이</span></div>
+  <div class="center">
+    <div class="big" id="byeIc">👋</div>
+    <h2 id="byeTitle">게임이 끝났어요</h2>
+    <p id="byeSub">참여해 줘서 고마워요!<br>이제 이 창은 닫아도 돼요.</p>
+    <button class="btn go" id="btnBack" style="min-width:220px;margin-top:8px">다시 들어가기</button>
+  </div>
+</section>
+
+<div class="modal" id="leaveModal"><div class="box">
+  <h3>게임에서 나갈까요?</h3>
+  <p>큰 화면의 참여자 목록에서 내 이름이 빠져요.</p>
+  <div class="mrow"><button class="btn" id="lvNo">계속할래요</button><button class="btn go" id="lvYes">나가기</button></div>
+</div></div>
+
+<div class="credit" id="credit" style="position:fixed;right:12px;bottom:calc(4px + env(safe-area-inset-bottom));font-size:10px"></div>
+
+<script type="module">
+import { $, esc, AVATARS, HOST_GONE_MS, deviceId, cleanCode, Sound, buzz, CREDIT } from '../core.js';
+import { roomStore, CHOOSE_MS, showWord, isRight, isClose, hintLevel, hintText, hintLabel, COLORS, SIZES, ERASER, encodePts, paper, rankList } from './relay.js';
+
+$('credit').textContent = CREDIT;
+const qs = new URLSearchParams(location.search);
+const PID = deviceId();
+const P = { code: cleanCode(qs.get('room')), db: null, info: null, players: {}, me: null, name: '', av: AVATARS[0], shown: '', ended: false };
+try { P.name = localStorage.getItem('b30-name') || ''; P.av = localStorage.getItem('b30-av') || AVATARS[Math.floor(Math.random() * AVATARS.length)]; } catch (e) {}
+
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); P.shown = id; }
+const setMuteIcon = () => $('btnMute').textContent = Sound.muted ? '🔇' : '🔊';
+setMuteIcon(); $('btnMute').onclick = () => { Sound.unlock(); Sound.setMuted(!Sound.muted); setMuteIcon(); };
+addEventListener('pointerdown', () => Sound.unlock());
+
+/* ---------- 방 찾기 ---------- */
+function askCode(title, sub) { $('enTitle').textContent = title; $('enSub').textContent = sub; show('enter'); }
+$('btnCode').onclick = () => { const c = cleanCode($('codeIn').value); if (c.length >= 4) { P.code = c; history.replaceState(null, '', '?room=' + c + (qs.get('local') === '1' ? '&local=1' : '')); enter(); } };
+let offs = [], hostT = 0;
+async function enter() {
+  if (!P.code) return askCode('방 번호를 넣어 주세요', '큰 화면에 보이는 숫자 4자리예요.');
+  P.db = await roomStore(P.code);
+  const [info, host] = await Promise.all([P.db.get('info'), P.db.get('host')]);
+  if (!info || info.state === 'closed' || hostGoneFor(host) > HOST_GONE_MS) {
+    P.db.offline();
+    return askCode('🔍 방을 찾을 수 없어요', '이미 끝난 방이에요. 큰 화면의 QR을 다시 찍거나 방 번호를 확인해 주세요.');
+  }
+  P.ended = false;
+  offs.push(P.db.on('info', (v) => { P.info = v; route(); }));
+  offs.push(P.db.on('players', (v) => { P.players = v || {}; P.me = P.players[PID] || null; route(); }));
+  offs.push(P.db.on('host', onHost));
+}
+function hostGoneFor(v) { return typeof v === 'number' ? Math.max(0, P.db.now() - v) : 0; }
+function onHost(v) {
+  clearTimeout(hostT);
+  if (typeof v !== 'number' || P.ended) return;
+  hostT = setTimeout(() => finish('end', '진행자 화면이 닫혀서 게임이 끝났어요.'), Math.max(0, HOST_GONE_MS - hostGoneFor(v)));
+}
+function finish(kind, why) {
+  if (P.ended) return; P.ended = true;
+  leaveTurn(); clearTimeout(hostT);
+  offs.forEach((f) => f && f()); offs = [];
+  P.db?.offline();
+  P.info = null; P.players = {}; P.me = null; editing = false;
+  $('leaveModal').classList.remove('on');
+  if (kind === 'leave') { $('byeIc').textContent = '🚪'; $('byeTitle').textContent = '나왔어요'; $('byeSub').innerHTML = '이제 이 창은 닫아도 돼요.<br>다시 하고 싶으면 아래 버튼을 눌러요.'; }
+  else { $('byeIc').textContent = '👋'; $('byeTitle').textContent = '게임이 끝났어요'; $('byeSub').innerHTML = esc(why || '진행자가 방을 닫았어요.') + '<br>참여해 줘서 고마워요! 이제 이 창은 닫아도 돼요.'; }
+  $('btnBack').textContent = kind === 'leave' ? '다시 들어가기' : '다른 방 들어가기';
+  $('btnBack').dataset.kind = kind;
+  document.body.classList.remove('hurry'); show('bye'); buzz([20, 40, 20]);
+}
+$('btnBack').onclick = () => {
+  if ($('btnBack').dataset.kind === 'leave') enter();
+  else { P.code = ''; $('codeIn').value = ''; askCode('방 번호를 넣어 주세요', '큰 화면에 보이는 숫자 4자리예요.'); }
+};
+document.addEventListener('click', (e) => { if (e.target.closest('[data-leave]')) $('leaveModal').classList.add('on'); });
+$('lvNo').onclick = () => $('leaveModal').classList.remove('on');
+$('lvYes').onclick = async () => {
+  $('leaveModal').classList.remove('on');
+  const db = P.db;
+  if (db) await Promise.race([db.remove('players/' + PID), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+  finish('leave');
+};
+
+/* ---------- 입장 ---------- */
+$('avs').innerHTML = AVATARS.map((a) => `<button data-a="${a}">${a}</button>`).join('');
+const paintAv = () => $('avs').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.a === P.av));
+$('avs').onclick = (e) => { const b = e.target.closest('button'); if (b) { P.av = b.dataset.a; paintAv(); } };
+paintAv(); $('nameIn').value = P.name;
+let editing = false;
+$('btnRename').onclick = () => { editing = true; route(); };
+$('btnJoin').onclick = async () => {
+  const name = $('nameIn').value.trim().replace(/\s+/g, ' ').slice(0, 10);
+  if (!name) { $('nameIn').focus(); $('nameIn').placeholder = '이름을 넣어 주세요'; return; }
+  Sound.unlock(); Sound.join(); buzz(20);
+  P.name = name; try { localStorage.setItem('b30-name', name); localStorage.setItem('b30-av', P.av); } catch (e) {}
+  const prev = P.players[PID];
+  await P.db.update('players/' + PID, prev ? { name, av: P.av } : { name, av: P.av, score: 0, drew: 0, at: P.db.now() });
+  editing = false; route();
+};
+
+/* ---------- 화면 고르기 ---------- */
+const pname = (id) => P.players[id]?.name || '누군가';
+function route() {
+  const I = P.info;
+  if (P.ended) return;
+  if (!I || I.state === 'closed') return finish('end', '진행자가 방을 닫았어요.');
+  if (!P.me || !P.me.name || editing) { if (P.shown !== 'join') show('join'); return; }
+  const mine = I.drawer === PID;
+  if (I.state === 'choose' && mine) return enterChoose();
+  if (I.state === 'draw') return mine ? enterDraw() : enterGuess();
+  leaveTurn();
+  if (I.state === 'reveal') return showReveal();
+  if (I.state === 'final') return showFinal();
+  // 대기실 / 다른 사람이 단어를 고르는 중
+  const n = Object.values(P.players).filter((p) => p && p.name).length;
+  $('wAv').textContent = P.me.av || '⭐'; $('wMe').textContent = P.me.name; $('wCount').textContent = n;
+  if (I.state === 'choose') { $('wIc').textContent = P.players[I.drawer]?.av || '🎨'; $('wTitle').textContent = `${pname(I.drawer)}님 차례예요`; $('wSub').textContent = '그릴 단어를 고르고 있어요. 곧 맞히기가 시작돼요!'; }
+  else { $('wIc').textContent = '🎨'; $('wTitle').textContent = '준비 완료!'; $('wSub').textContent = '진행자가 시작하면 바로 시작돼요'; }
+  $('btnRename').hidden = I.state !== 'lobby';
+  if (P.shown !== 'wait') show('wait');
+}
+
+/* ---------- 타이머 (모든 화면 공통) ---------- */
+let lastSec = null;
+setInterval(() => {
+  const I = P.info; if (!I || !P.db || P.ended) return;
+  const now = P.db.now();
+  if (P.shown === 'choose') $('cTime').textContent = Math.max(0, Math.ceil((I.chooseEnd - now) / 1000));
+  if ((P.shown === 'draw' || P.shown === 'guess') && I.state === 'draw') {
+    const dur = I.endAt - I.startAt, left = Math.min(dur, I.endAt - now), sec = Math.max(0, Math.ceil(left / 1000));
+    $(P.shown === 'draw' ? 'dTime' : 'gTime').textContent = sec;
+    document.body.classList.toggle('hurry', sec <= 10);
+    if (sec <= 5 && sec > 0 && sec !== lastSec) { Sound.tick(); buzz(15); }
+    lastSec = sec;
+    if (P.shown === 'guess') {
+      const lv = hintLevel(Math.max(0, 1 - left / dur));
+      $('gHint').textContent = hintText(I.word, lv);
+      $('gWho').textContent = `${pname(I.drawer)}님의 그림 · ${hintLabel(lv)}`;
+    }
+  } else document.body.classList.remove('hurry');
+}, 250);
+
+/* ---------- 차례별 구독 ---------- */
+let tOffs = [], tKey = '';
+function leaveTurn() { tOffs.forEach((f) => f && f()); tOffs = []; tKey = ''; endStroke(); }
+
+/* ---------- 단어 고르기 ---------- */
+function enterChoose() {
+  const I = P.info, key = 'c' + I.turn;
+  if (tKey === key) return;
+  leaveTurn(); tKey = key;
+  $('choices').innerHTML = (I.choices || []).map((w, i) => `<button data-i="${i}">${esc(showWord(w))}</button>`).join('');
+  show('choose'); Sound.big(); buzz([60, 40, 60]);
+}
+$('choices').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('choices').querySelectorAll('button').forEach((x) => x.disabled = true);
+  b.style.background = 'var(--accent)'; b.style.color = '#0A0C14';
+  await P.db.update('info', { picked: +b.dataset.i });
+};
+
+/* ---------- 그리기 (내 차례) ---------- */
+const dpad = paper($('dcv'));
+const T = { c: COLORS[0], w: SIZES[1], eraser: false };
+let mine = {}, cur = null, sendT = 0;
+$('colors').innerHTML = COLORS.map((c) => `<button data-c="${c}" style="background:${c}"></button>`).join('');
+$('sizes').innerHTML = SIZES.map((s, i) => `<button data-w="${s}"><span class="dot" style="width:${6 + i * 6}px;height:${6 + i * 6}px"></span>${['가늘게', '보통', '굵게'][i]}</button>`).join('');
+function paintTools() {
+  $('colors').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', !T.eraser && b.dataset.c === T.c));
+  $('sizes').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', +b.dataset.w === T.w));
+  $('tEraser').classList.toggle('sel', T.eraser);
+}
+$('colors').onclick = (e) => { const b = e.target.closest('button'); if (b) { T.c = b.dataset.c; T.eraser = false; paintTools(); } };
+$('sizes').onclick = (e) => { const b = e.target.closest('button'); if (b) { T.w = +b.dataset.w; paintTools(); } };
+$('tEraser').onclick = () => { T.eraser = !T.eraser; paintTools(); };
+paintTools();
+const sPath = (sid) => `t/${P.info.turn}/s/${sid}`;
+$('tUndo').onclick = () => {
+  const ks = Object.keys(mine).sort(); if (!ks.length) return;
+  const k = ks[ks.length - 1]; delete mine[k]; dpad.set(mine); P.db.remove(sPath(k)); buzz(10);
+};
+$('tClear').onclick = () => {
+  if (!Object.keys(mine).length) return;
+  mine = {}; dpad.set(mine); P.db.remove(`t/${P.info.turn}/s`); buzz(20);
+};
+async function enterDraw() {
+  const I = P.info, key = 'd' + I.turn;
+  if (tKey === key) return;
+  leaveTurn(); tKey = key;
+  $('dWord').textContent = showWord(I.word);
+  mine = (await P.db.get(`t/${I.turn}/s`)) || {};     // 새로고침했을 때 이어 그리기
+  show('draw'); dpad.fit(); dpad.set(mine);
+  tOffs.push(P.db.on(`t/${I.turn}/ok`, (v) => { const n = Object.keys(v || {}).length; if (n > (+$('dOk').textContent || 0)) { Sound.big(); buzz(30); } $('dOk').textContent = n; }));
+}
+const canDraw = () => P.info?.state === 'draw' && P.info.drawer === PID && P.db.now() < P.info.endAt;
+function pt(e) { const r = $('dcv').getBoundingClientRect(); return [Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000)), Math.max(0, Math.min(1000, (e.clientY - r.top) / r.height * 1000))]; }
+$('dcv').addEventListener('pointerdown', (e) => {
+  if (!canDraw()) return;
+  e.preventDefault(); $('dcv').setPointerCapture(e.pointerId);
+  const sid = 's' + P.db.now().toString(36) + Math.random().toString(36).slice(2, 4);
+  cur = { sid, c: T.eraser ? ERASER : T.c, w: T.eraser ? Math.max(40, T.w * 2) : T.w, pts: pt(e) };
+  mine[sid] = { c: cur.c, w: cur.w, p: encodePts(cur.pts) };
+  segment(cur.pts.length - 2); queueSend();
+});
+$('dcv').addEventListener('pointermove', (e) => {
+  if (!cur) return; e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) {
+    const [x, y] = pt(ev), n = cur.pts.length;
+    if (Math.hypot(x - cur.pts[n - 2], y - cur.pts[n - 1]) < 3) continue;
+    cur.pts.push(x, y); segment(n - 2);
+  }
+  queueSend();
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => $('dcv').addEventListener(t, () => endStroke()));
+/* 방금 그은 한 조각만 바로 그려요 (빠르게) */
+function segment(i) {
+  const ctx = dpad.ctx, k = dpad.size / 1000, p = cur.pts;
+  ctx.strokeStyle = ctx.fillStyle = cur.c; ctx.lineWidth = cur.w * k; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (i < 0 || p.length < 4) { ctx.arc(p[0] * k, p[1] * k, cur.w * k / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.moveTo(p[i] * k, p[i + 1] * k); ctx.lineTo(p[i + 2] * k, p[i + 3] * k); ctx.stroke();
+}
+function queueSend() { if (!sendT) sendT = setTimeout(send, 90); }
+function send() {
+  sendT = 0; if (!cur || !P.info) return;
+  const v = { c: cur.c, w: cur.w, p: encodePts(cur.pts) };
+  mine[cur.sid] = v; P.db.set(sPath(cur.sid), v);
+}
+function endStroke() {
+  if (!cur) return;
+  clearTimeout(sendT); sendT = 0;
+  if (P.info && P.info.drawer === PID) send();
+  cur = null;
+}
+
+/* ---------- 맞히기 (다른 사람 차례) ---------- */
+const gpad = paper($('gcv'));
+let solvedTurn = 0;
+async function enterGuess() {
+  const I = P.info, key = 'g' + I.turn;
+  if (tKey === key) return;
+  leaveTurn(); tKey = key;
+  $('gIn').value = ''; $('gmsg').textContent = ''; $('gmsg').className = 'gmsg';
+  show('guess'); gpad.fit(); gpad.set({});
+  tOffs.push(P.db.on(`t/${I.turn}/s`, (v) => gpad.set(v || {})));
+  const done = await P.db.get(`t/${I.turn}/ok/${PID}`);
+  setSolved(done ? I.turn : 0);
+}
+function setSolved(turn) {
+  solvedTurn = turn;
+  const on = !!turn && turn === P.info?.turn;
+  $('gform').style.display = on ? 'none' : 'flex';
+  $('solved').classList.toggle('on', on);
+  if (on) $('solved').innerHTML = `🎉 정답! <b>${esc(showWord(P.info.word))}</b><br><small style="color:var(--mute);font-weight:700">다른 사람들이 맞힐 때까지 기다려요</small>`;
+}
+let lastSent = 0;
+$('gform').onsubmit = async (e) => {
+  e.preventDefault();
+  const I = P.info, x = $('gIn').value.trim().slice(0, 20), now = P.db.now();
+  if (!x || !I || I.state !== 'draw' || I.drawer === PID || solvedTurn === I.turn) return;
+  if (now < I.startAt) return msg('잠깐! 아직 시작 전이에요', 'close');
+  if (now > I.endAt) return msg('시간이 끝났어요', 'no');
+  if (now - lastSent < 500) return; lastSent = now;
+  $('gIn').value = '';
+  if (isRight(x, I.word)) {
+    await P.db.set(`t/${I.turn}/ok/${PID}`, now);
+    setSolved(I.turn); Sound.big(); buzz([30, 30, 60]); msg('', '');
+  } else {
+    const close = isClose(x, I.word);
+    P.db.set(`t/${I.turn}/g/${now.toString(36)}${PID.slice(-4)}`, { p: PID, x, t: now, ...(close ? { c: 1 } : {}) });
+    if (close) { msg(`"${x}" 아깝다! 거의 맞았어요`, 'close'); buzz(20); }
+    else { msg(`"${x}" 땡! 다시 해 봐요`, 'no'); Sound.miss(); buzz(40); }
+  }
+  $('gIn').focus();
+};
+function msg(t, cls) { $('gmsg').textContent = t; $('gmsg').className = 'gmsg ' + cls; }
+
+/* ---------- 정답 공개 · 최종 ---------- */
+function myRank() { const l = rankList(P.players); return { i: l.findIndex((p) => p.id === PID) + 1, n: l.length }; }
+function showReveal() {
+  const I = P.info, pts = I.pts?.[PID] | 0, me = P.players[PID] || {}, r = myRank();
+  $('rWord').textContent = showWord(I.word);
+  $('rPts').textContent = pts ? '+' + pts : '';
+  $('rSub').textContent = I.drawer === PID ? (pts ? '내 그림을 맞힌 사람 수만큼 점수를 받았어요!' : '이번엔 아무도 못 맞혔어요. 다음엔 더 크게 그려 봐요!')
+    : pts ? '정답! 잘했어요 👏' : '아쉬워요! 다음 그림은 꼭 맞혀요';
+  $('rAv').textContent = me.av || '⭐'; $('rMe').textContent = `${me.score | 0}점 · ${r.i}위 / ${r.n}명`;
+  if (P.shown !== 'reveal') { show('reveal'); if (pts) Sound.big(); }
+}
+function showFinal() {
+  const me = P.players[PID] || {}, r = myRank();
+  $('fRank').innerHTML = `${r.i || '-'}<small>위 / ${r.n}명</small>`;
+  $('fAv').textContent = me.av || '⭐'; $('fScore').textContent = `${me.score | 0}점`;
+  if (P.shown !== 'final') { show('final'); Sound.fanfare(); }
+}
+
+enter();
+</script>
+</body>
+</html>
