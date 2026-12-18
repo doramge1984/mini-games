@@ -23,8 +23,11 @@ export const COUNT_MS = 3600;              // 시작 전 3·2·1 카운트
 export const TIMES = [20, 30, 60];         // 고를 수 있는 게임 시간(초), 기본 30
 export const HOST_GONE_MS = 2 * 60 * 1000; // 진행자 화면이 닫히고 이만큼 지나면 휴대폰도 끝내요 (2분)
 
-/* ---------- 게임 6가지 ---------- */
+/* ---------- 게임 7가지 ---------- */
 export const GAMES = {
+  chosung:{ ko: '초성 퀴즈',     en: 'CHOSUNG QUIZ', icon: '❓', color: '#FF8A3D', quiz: true,
+            desc: '큰 화면의 초성을 보고 가장 먼저 정답 입력',
+            how: '큰 화면에 "ㄸㅂㅇ" 같은 초성이 나오면 휴대폰에 단어를 입력해요. 먼저 맞힌 순서대로 1등 +3 · 2등 +2 · 3등 +1점. 10초가 지나면 첫 글자 힌트가 나와요.' },
   tap:    { ko: '파워 연타',     en: 'POWER TAP',    icon: '⚡', color: '#C8FF3D',
             desc: '버튼을 최대한 빠르게! 한 번에 +1',
             how: '가운데 큰 버튼을 빠르게 두드려요. 너무 빠른 기계식 연타는 점수에 들어가지 않아요.' },
@@ -44,6 +47,68 @@ export const GAMES = {
             desc: '빛나는 순서를 기억해서 똑같이',
             how: '네 칸이 빛나는 순서를 보고 그대로 눌러요. 성공하면 칸 수만큼 점수, 다음엔 한 칸 더 길어져요.' },
 };
+
+/* =========================================================
+   초성 퀴즈
+   ========================================================= */
+export const Q_MS = 20000;     // 문제당 시간
+export const HINT_MS = 10000;  // 이만큼 지나면 첫 글자 힌트
+export const SHOW_MS = 4000;   // 정답 보여 주는 시간
+export const Q_PTS = [3, 2, 1];// 먼저 맞힌 순서대로 점수
+export const Q_COUNTS = [5, 10, 15];
+
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+/* 낱말 → 초성 ("떡볶이" → "ㄸㅂㅇ"). 한글이 아닌 글자는 그대로 둬요 */
+export function chosung(word) {
+  return [...String(word)].map((ch) => {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch;
+  }).join('');
+}
+/* 정답 비교용: 띄어쓰기·대소문자 무시 */
+export const normAns = (s) => String(s || '').replace(/[\s.,!?~·]/g, '').toLowerCase();
+
+/* 주제별 낱말. 사자성어는 뜻을 힌트로 보여 줘요 */
+export const QUIZ_TOPICS = {
+  mix:    { ko: '골고루',   icon: '🎲' },
+  food:   { ko: '음식',     icon: '🍜', words: '떡볶이 김치찌개 비빔밥 삼겹살 불고기 짜장면 짬뽕 탕수육 김밥 순대 어묵 떡국 냉면 갈비탕 된장찌개 잡채 호떡 붕어빵 아이스크림 마카롱 샌드위치 감자탕 닭갈비 초밥 칼국수 수제비 계란말이 햄버거 부대찌개 컵라면' },
+  animal: { ko: '동물',     icon: '🐯', words: '호랑이 코끼리 원숭이 고양이 강아지 거북이 다람쥐 펭귄 북극곰 코뿔소 캥거루 너구리 고슴도치 독수리 앵무새 돌고래 오징어 얼룩말 판다 늑대 낙타 두더지 미어캣 카멜레온 고릴라 공작새 하이에나 치타 해파리 불가사리' },
+  place:  { ko: '나라·도시', icon: '🌏', words: '대한민국 일본 중국 미국 영국 프랑스 독일 이탈리아 스페인 캐나다 브라질 호주 베트남 태국 이집트 멕시코 러시아 서울 부산 제주도 파리 런던 뉴욕 도쿄 베이징 로마 시드니 방콕 하와이 싱가포르 스위스 아르헨티나' },
+  job:    { ko: '직업',     icon: '👩‍🏫', words: '선생님 의사 간호사 경찰관 소방관 요리사 변호사 기자 아나운서 가수 배우 화가 작가 과학자 프로그래머 디자이너 사진작가 운동선수 조종사 승무원 약사 수의사 건축가 판사 유튜버 미용사 제빵사 농부 통역사 택배기사 우주비행사 바리스타' },
+  school: { ko: '학교생활', icon: '🏫', words: '교과서 칠판 출석부 급식 체육대회 수학여행 동아리 시험 수행평가 방학 졸업식 입학식 담임선생님 교실 운동장 도서관 사물함 필통 지우개 형광펜 공책 시간표 쉬는시간 점심시간 축제 교복 실내화 보건실 과학실 음악실 모의고사 생활기록부' },
+  idiom:  { ko: '사자성어', icon: '📜', words: [
+    ['일석이조', '돌 하나로 새 두 마리'], ['동문서답', '묻는 말에 엉뚱한 대답'], ['대기만성', '큰 인물은 늦게 이루어짐'], ['우왕좌왕', '이리저리 갈팡질팡'],
+    ['이심전심', '마음에서 마음으로 통함'], ['작심삼일', '결심이 사흘을 못 감'], ['유비무환', '준비가 있으면 걱정이 없음'], ['자업자득', '자기가 한 일의 결과를 자기가 받음'],
+    ['사필귀정', '모든 일은 결국 바른 길로 돌아감'], ['고진감래', '고생 끝에 낙이 옴'], ['전화위복', '화가 바뀌어 오히려 복이 됨'], ['금상첨화', '좋은 일에 좋은 일이 더해짐'],
+    ['다다익선', '많으면 많을수록 좋음'], ['일취월장', '날마다 달마다 발전함'], ['청출어람', '제자가 스승보다 나음'], ['십중팔구', '열에 여덟아홉, 거의 대부분'],
+    ['과유불급', '지나침은 모자람과 같음'], ['역지사지', '처지를 바꾸어 생각함'], ['온고지신', '옛것을 익혀 새것을 앎'], ['막상막하', '누가 더 낫다 하기 어려움'],
+    ['오리무중', '짙은 안개 속, 갈피를 못 잡음'], ['일편단심', '변치 않는 한결같은 마음'], ['견물생심', '물건을 보면 갖고 싶어짐'], ['감언이설', '귀가 솔깃하게 꾸민 말'],
+    ['어부지리', '둘이 다투는 사이 제3자가 이익'], ['동고동락', '괴로움도 즐거움도 함께함'], ['박학다식', '널리 배워 아는 것이 많음'], ['백발백중', '쏘는 족족 다 맞힘'],
+    ['표리부동', '겉과 속이 다름'], ['죽마고우', '어릴 때부터 함께 놀던 친구']] },
+  custom: { ko: '직접 입력', icon: '✏️' },
+};
+function topicWords(k) {
+  const t = QUIZ_TOPICS[k], hint = t.icon + ' ' + t.ko;
+  if (!t.words) return [];
+  if (Array.isArray(t.words)) return t.words.map(([a, m]) => ({ a, h: hint, m }));
+  return t.words.split(' ').map((a) => ({ a, h: hint }));
+}
+/* 직접 입력: 한 줄에 하나씩 "정답" 또는 "정답 / 힌트". 한 줄에 쉼표로 여러 개 넣어도 돼요 */
+export function parseCustom(text) {
+  let lines = String(text || '').split(/\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1 && !lines[0].includes('/') && lines[0].includes(',')) lines = lines[0].split(',').map((l) => l.trim()).filter(Boolean);
+  return lines.map((l) => {
+    const i = l.indexOf('/'), a = (i < 0 ? l : l.slice(0, i)).trim().slice(0, 20), m = i < 0 ? '' : l.slice(i + 1).trim().slice(0, 40);
+    return a ? { a, h: '✏️ 선생님 문제', m } : null;
+  }).filter(Boolean).slice(0, 50);
+}
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* 이번 판 문제 목록 만들기 */
+export function buildQuiz(cfg) {
+  if (cfg.topic === 'custom') return parseCustom(cfg.custom);
+  const pool = cfg.topic === 'mix' ? Object.keys(QUIZ_TOPICS).flatMap(topicWords) : topicWords(cfg.topic);
+  return shuffle(pool).slice(0, cfg.n || 10);
+}
 
 /* 참여자 아이콘 */
 export const AVATARS = ['⚡', '🔥', '🚀', '🎯', '🎧', '🎮', '🍀', '💎', '🌙', '⭐', '🎸', '🏀', '🐬', '🦊', '🐯', '🐼', '🦄', '🐉'];
