@@ -102,6 +102,26 @@ body.hurry .hud .t b{color:var(--pink)}
 .mem .pads button.lit{opacity:1;transform:scale(.96);box-shadow:0 0 40px currentColor}
 .mem.lock .pads button{pointer-events:none}
 
+/* 초성 퀴즈 */
+.cq{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px}
+.cq .top{display:flex;justify-content:space-between;color:var(--mute);font-weight:800;font-size:.9em;padding:0 4px}
+.cq .top b{color:var(--accent);font-family:var(--en)}
+.cq .cho{display:flex;gap:6px;justify-content:center;padding:14px 8px;border-radius:20px;background:rgba(255,255,255,.04)}
+.cq .cho span{font-size:min(calc(78vw / var(--n) - 6px),15vw);width:1.2em;height:1.3em;display:grid;place-items:center;border-radius:.18em;background:rgba(255,255,255,.07);border:1px solid var(--line2);font-weight:900}
+.cq .cho span.sp{width:.35em;background:none;border:0}
+.cq .cho span.hint{color:var(--gold)}
+.cq .cho span.rev{background:var(--accent);color:#0A0C14;border-color:transparent}
+.cq .hint2{text-align:center;color:var(--mute);font-weight:700;font-size:.92em;min-height:1.3em}
+.cq form{display:flex;gap:8px}
+.cq .inp{flex:1;min-width:0;-webkit-user-select:text;user-select:text;font-size:1.25em;text-align:center}
+.cq form .btn{flex:none;padding:0 1.2em}
+.cq .msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-weight:900;font-size:1.5em;border-radius:20px}
+.cq .msg small{font-size:.6em;color:var(--mute);font-weight:700}
+.cq .msg.ok{background:rgba(61,255,176,.1);color:var(--mint)}
+.cq .msg.no{color:var(--pink)}
+.cq.shake form{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
 /* 끝 */
 .rankbig{font-family:var(--en);font-weight:900;font-size:4.2em;color:var(--accent);line-height:1}
 .rankbig small{font-size:.35em;color:var(--mute)}
@@ -183,7 +203,8 @@ body.hurry .hud .t b{color:var(--pink)}
 <div class="credit" id="credit" style="position:fixed;right:12px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px"></div>
 
 <script type="module">
-import { $, esc, GAMES, AVATARS, TEAMS, HOST_GONE_MS, store, deviceId, cleanCode, ranked, Sound, buzz, CREDIT } from './core.js';
+import { $, esc, GAMES, AVATARS, TEAMS, HOST_GONE_MS, store, deviceId, cleanCode, ranked, Sound, buzz, CREDIT,
+  chosung, normAns, HINT_MS, Q_PTS } from './core.js';
 
 $('credit').textContent = CREDIT;
 const qs = new URLSearchParams(location.search);
@@ -317,6 +338,7 @@ function showDone() {
   stopGame();
   const list = ranked(P.players), r = list.findIndex((p) => p.id === PID);
   $('dRank').innerHTML = (r >= 0 ? r + 1 : '-') + '<small>위 / ' + list.length + '명</small>';
+  if (GAMES[P.info.game]?.quiz) P.score = P.me?.score | 0;   // 초성 퀴즈 점수는 진행자가 매겨요
   $('dAv').textContent = P.me?.av || '⭐'; $('dScore').textContent = P.score + '점';
   $('dTitle').textContent = r === 0 ? '1등! 최고예요 🏆' : r > 0 && r < 3 ? '시상대에 올랐어요 🎉' : '끝! 수고했어요 🎉';
   $('dSub').textContent = P.info.cumul ? `누적 ${P.me?.total ?? 0}점` : '';
@@ -383,6 +405,76 @@ const xy = (e) => [e.clientX, e.clientY];
 
 /* 게임마다 mount(화면) · start() · stop() · tick() */
 const GAMES_IMPL = {
+  /* ❓ 초성 퀴즈: 문제는 큰 화면(진행자)이 넘겨요. 맞히면 맞힌 시각을 보내고, 점수는 진행자가 매겨요 */
+  chosung() {
+    let box, inp, on = false, qi = -1, ph = '', hinted = false, solved = false, lockUntil = 0, offHit = null, myRank = -1;
+    const MEDAL = ['🥇', '🥈', '🥉'];
+    const msg = (html, cls = '') => { const m = box.querySelector('.msg'); m.className = 'msg ' + cls; m.innerHTML = html; };
+    const paint = (w, mode) => {
+      const ans = [...w.a], cho = [...chosung(w.a)], el = box.querySelector('.cho');
+      el.style.setProperty('--n', Math.max(4, cho.length));
+      el.innerHTML = cho.map((c, k) => c === ' ' ? '<span class="sp"></span>'
+        : mode === 'show' ? `<span class="rev">${esc(ans[k])}</span>` : mode === 'hint' && k === 0 ? `<span class="hint">${esc(ans[0])}</span>` : `<span>${esc(c)}</span>`).join('');
+    };
+    const listen = (i) => {
+      if (offHit) offHit();
+      offHit = P.db.on('quiz/hit/q' + i, (v) => {
+        const order = Object.entries(v || {}).sort((a, b) => a[1] - b[1]).map(([id]) => id);
+        myRank = order.indexOf(PID);
+        if (solved && ph === 'ask' && myRank >= 0) msg(myRank < Q_PTS.length ? `${MEDAL[myRank]} ${myRank + 1}등으로 맞혔어요!<small>+${Q_PTS[myRank]}점 · 다음 문제를 기다려요</small>` : `정답! 🎉<small>아쉽게 3등 안에는 못 들었어요</small>`, 'ok');
+      });
+    };
+    const submit = (e) => {
+      e.preventDefault();
+      const I = P.info, q = I?.q, w = q && I.ql?.[q.i], v = inp.value;
+      if (!on || !w || q.ph !== 'ask' || solved || P.db.now() > q.end || performance.now() < lockUntil || !v.trim()) return;
+      if (normAns(v) === normAns(w.a)) {
+        solved = true; P.db.set('quiz/hit/q' + q.i + '/' + PID, P.db.now());
+        msg('정답! 🎉<small>순위를 확인하는 중…</small>', 'ok'); Sound.big(); buzz([20, 40, 20]); inp.value = '';
+      } else {
+        lockUntil = performance.now() + 700; msg('땡! 다시 생각해 봐요', 'no'); Sound.miss(); buzz(150);
+        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); inp.select();
+      }
+    };
+    return {
+      mount(a) {
+        a.insertAdjacentHTML('beforeend', `<div class="cq"><div class="top"><span class="no"></span><span class="cat"></span></div>
+          <div class="cho"></div><div class="hint2"></div>
+          <form autocomplete="off"><input class="inp" maxlength="20" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="정답 입력"><button class="btn go">입력</button></form>
+          <div class="msg"></div></div>`);
+        box = a.querySelector('.cq'); inp = box.querySelector('input');
+        box.querySelector('form').addEventListener('submit', submit);
+        box.querySelector('form .btn').addEventListener('mousedown', (e) => e.preventDefault());   // 버튼을 눌러도 키보드가 닫히지 않게
+      },
+      start() { on = true; },
+      stop() { on = false; if (offHit) { offHit(); offHit = null; } },
+      tick(now) {
+        const I = P.info, q = I?.q, L = I?.ql || [], w = q && L[q.i];
+        P.score = P.me?.score | 0; $('gScore').textContent = P.score;
+        if (!w || !on) return;
+        const h = q.ph === 'ask' && now - q.at >= HINT_MS;
+        if (q.i !== qi) {
+          qi = q.i; ph = ''; hinted = false; solved = false; myRank = -1; inp.value = ''; listen(qi);
+          box.querySelector('.no').innerHTML = `<b>${qi + 1}</b> / ${L.length}`;
+          box.querySelector('.cat').textContent = w.h || '';
+          box.querySelector('.hint2').textContent = w.m ? '💡 ' + w.m : '';
+          msg('초성을 보고 단어를 입력해요<small>먼저 맞힐수록 점수가 커요</small>');
+          try { inp.focus({ preventScroll: true }); } catch (e) {}
+        }
+        if (q.ph !== ph || h !== hinted) {
+          const was = ph; ph = q.ph; hinted = h;
+          paint(w, ph === 'show' ? 'show' : h ? 'hint' : '');
+          if (ph === 'show' && was !== 'show') {
+            const got = myRank >= 0 && myRank < Q_PTS.length;
+            msg(`정답은 <span style="color:var(--accent)">${esc(w.a)}</span>` + (got ? `<small>${MEDAL[myRank]} +${Q_PTS[myRank]}점 획득!</small>` : solved ? '<small>맞혔어요! 다음엔 더 빨리 🔥</small>' : '<small>다음 문제를 준비해요</small>'), got ? 'ok' : '');
+            buzz(40);
+          } else if (h && !solved && ph === 'ask') { box.querySelector('.hint2').textContent = (w.m ? '💡 ' + w.m + ' · ' : '') + '첫 글자 힌트!'; buzz(15); }
+        }
+        $('gTime').textContent = ph === 'show' ? '✓' : Math.max(0, Math.ceil((q.end - now) / 1000));
+        document.body.classList.toggle('hurry', ph === 'ask' && q.end - now < 5000);
+      },
+    };
+  },
   /* ⚡ 파워 연타: 1초에 최대 약 16번까지만 점수로 셈 */
   tap() {
     let el, last = 0, on = false;
